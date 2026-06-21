@@ -1,0 +1,277 @@
+openapi: 3.1.0
+info:
+  # Do not change the title, if the title changes, the import paths will be broken
+  title: Api
+  version: 0.1.0
+  description: TeleCinema API specification
+servers:
+  - url: /api
+    description: Base API path
+tags:
+  - name: health
+    description: Health operations
+  - name: config
+    description: App configuration
+  - name: auth
+    description: Authentication
+  - name: rooms
+    description: Watch room operations
+paths:
+  /healthz:
+    get:
+      operationId: healthCheck
+      tags: [health]
+      summary: Health check
+      responses:
+        "200":
+          description: Healthy
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HealthStatus"
+
+  /config:
+    get:
+      operationId: getConfig
+      tags: [config]
+      summary: Get app configuration (bot username, etc.)
+      responses:
+        "200":
+          description: App config
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AppConfig"
+
+  /auth/telegram-webapp:
+    post:
+      operationId: verifyTelegramWebapp
+      tags: [auth]
+      summary: Verify Telegram Mini App initData
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TelegramWebappInput"
+      responses:
+        "200":
+          description: Verified user
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TelegramUser"
+        "401":
+          description: Invalid initData
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /auth/telegram:
+    post:
+      operationId: verifyTelegramLogin
+      tags: [auth]
+      summary: Verify Telegram Login Widget callback data
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TelegramAuthInput"
+      responses:
+        "200":
+          description: Verified user
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TelegramUser"
+        "401":
+          description: Invalid auth data
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /rooms:
+    get:
+      operationId: listRooms
+      tags: [rooms]
+      summary: List all active rooms
+      responses:
+        "200":
+          description: List of active rooms
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Room"
+    post:
+      operationId: createRoom
+      tags: [rooms]
+      summary: Create a new watch room
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RoomInput"
+      responses:
+        "201":
+          description: Room created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Room"
+        "400":
+          description: Invalid input
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /rooms/{roomId}:
+    get:
+      operationId: getRoom
+      tags: [rooms]
+      summary: Get room state
+      parameters:
+        - name: roomId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Room state
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Room"
+        "404":
+          description: Room not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+components:
+  schemas:
+    HealthStatus:
+      type: object
+      properties:
+        status:
+          type: string
+      required:
+        - status
+
+    AppConfig:
+      type: object
+      properties:
+        botUsername:
+          type: string
+      required:
+        - botUsername
+
+    TelegramWebappInput:
+      type: object
+      properties:
+        initData:
+          type: string
+      required:
+        - initData
+
+    TelegramAuthInput:
+      type: object
+      properties:
+        id:
+          type: integer
+        first_name:
+          type: string
+        last_name:
+          type: ["string", "null"]
+        username:
+          type: ["string", "null"]
+        photo_url:
+          type: ["string", "null"]
+        auth_date:
+          type: integer
+        hash:
+          type: string
+      required:
+        - id
+        - first_name
+        - auth_date
+        - hash
+
+    TelegramUser:
+      type: object
+      properties:
+        id:
+          type: integer
+        firstName:
+          type: string
+        lastName:
+          type: ["string", "null"]
+        username:
+          type: ["string", "null"]
+        photoUrl:
+          type: ["string", "null"]
+      required:
+        - id
+        - firstName
+
+    RoomInput:
+      type: object
+      properties:
+        videoUrl:
+          type: string
+        ownerName:
+          type: string
+        ownerId:
+          type: string
+      required:
+        - videoUrl
+        - ownerName
+        - ownerId
+
+    Room:
+      type: object
+      properties:
+        roomId:
+          type: string
+        videoUrl:
+          type: string
+        videoId:
+          type: string
+        ownerName:
+          type: string
+        ownerId:
+          type: string
+        isPlaying:
+          type: boolean
+        positionSeconds:
+          type: number
+        viewerCount:
+          type: integer
+        createdAt:
+          type: string
+      required:
+        - roomId
+        - videoUrl
+        - videoId
+        - ownerName
+        - ownerId
+        - isPlaying
+        - positionSeconds
+        - viewerCount
+        - createdAt
+
+    ErrorResponse:
+      type: object
+      properties:
+        error:
+          type: string
+      required:
+        - error
